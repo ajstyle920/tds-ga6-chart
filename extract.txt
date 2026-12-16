@@ -1,0 +1,22 @@
+Reproducible extraction steps used:
+
+1. Open the GA6 card and click "Open your chart".
+2. Read the chart page HTML. The page embeds a JavaScript object named points with labels D01..D12, bucket positions, and a base64 PNG image for each point.
+3. For each point, decode the PNG image. It contains the exact revenue digits shown by the chart tooltip when hovering/clicking/selecting that date.
+4. Composite each small PNG over a white background, crop to non-white pixels, split into digit cells, and decode the seven-segment-like digit glyphs.
+5. Cross-check the decoded integer against the point's bucket and the chart grid: each bucket corresponds to about $5k, so the decoded values should round to the displayed bucket.
+6. Write report.json as {"assignment":"b8506b739a4db761de15603b","values":{"D01":42118,...}}.
+
+Decoded values:
+D01 42118
+D02 35238
+D03 90751
+D04 38538
+D05 57346
+D06 33835
+D07 40553
+D08 34664
+D09 93618
+D10 91472
+D11 17174
+D12 83775
