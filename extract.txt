@@ -1,22 +1,38 @@
-Reproducible extraction steps used:
+Instructions and methodology to extract exact daily revenue values:
 
-1. Open the GA6 card and click "Open your chart".
-2. Read the chart page HTML. The page embeds a JavaScript object named points with labels D01..D12, bucket positions, and a base64 PNG image for each point.
-3. For each point, decode the PNG image. It contains the exact revenue digits shown by the chart tooltip when hovering/clicking/selecting that date.
-4. Composite each small PNG over a white background, crop to non-white pixels, split into digit cells, and decode the seven-segment-like digit glyphs.
-5. Cross-check the decoded integer against the point's bucket and the chart grid: each bucket corresponds to about $5k, so the decoded values should round to the displayed bucket.
-6. Write report.json as {"assignment":"b8506b739a4db761de15603b","values":{"D01":42118,...}}.
+1. Fetch the questionData page for the chart assessment.
+2. Locate the JavaScript object `const {type,points}` within the `<script type="module">` tag.
+3. For each data point in `points` (D01 through D12):
+   - Extract the base64-encoded PNG image (`image` attribute).
+   - Decode the base64 string into a 96x33 grayscale image.
+   - The image renders 5 digits in fixed 15-pixel slots (columns [3,18], [21,36], [39,54], [57,72], [75,90]) between rows 6 and 26.
+   - Slice each digit bitmap into a 21x15 binary matrix (threshold < 128).
+   - Match each slice against standard 7-segment/glyph bit patterns:
+     - 0: loop with diagonal slash
+     - 1: single vertical bar with top serif and baseline
+     - 2: top curve, diagonal down, flat horizontal base
+     - 3: top bar, middle bar, bottom bar, right verticals
+     - 4: diagonal left, horizontal crossbar, vertical leg
+     - 5: top bar, left vertical, middle bar, right vertical, bottom bar
+     - 6: top curve, left vertical, bottom closed loop
+     - 7: top horizontal bar, diagonal down, vertical leg
+     - 8: closed top loop and closed bottom loop
+     - 9: closed top loop, middle bar, right vertical, bottom curve
+   - Combine the 5 decoded digits into an integer dollar value.
+   - Cross-check against the `bucket` property where bucket * 5000 approximates the dollar amount.
+4. Output the result formatted as JSON with the assignment ID and the dictionary of values.
 
-Decoded values:
-D01 42118
-D02 35238
-D03 90751
-D04 38538
-D05 57346
-D06 33835
-D07 40553
-D08 34664
-D09 93618
-D10 91472
-D11 17174
-D12 83775
+Python Code:
+```python
+import base64
+import json
+import re
+import numpy as np
+from PIL import Image
+
+# Parse data from page script
+# data = json.loads(...)
+
+slots = [(3, 18), (21, 36), (39, 54), (57, 72), (75, 90)]
+# For each image, slice into the 5 slots and decode the digits.
+```
